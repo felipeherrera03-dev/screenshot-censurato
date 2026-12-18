@@ -15,6 +15,8 @@ Copre con rettangoli neri le parti private di un'immagine prima che tu la mandi.
 3. Trascina il mouse sopra quello che vuoi nascondere. **Annulla** toglie l'ultimo rettangolo.
 4. Premi **Scarica PNG** e manda quel file, che trovi in Download.
 
+Guida passo passo: [GUIDA.md](GUIDA.md).
+
 ## English
 
 Cover private parts of a screenshot with solid black boxes and export a new PNG. Runs offline in your browser. The interface is in Italian.
