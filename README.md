@@ -10,4 +10,4 @@ Il download ricostruisce l'immagine a risoluzione originale, con rettangoli neri
 
 ## Test
 
-`node smoke.cjs` usa il pacchetto Node `playwright` e un Chromium installato; per un percorso personalizzato imposta `CHROMIUM_PATH`. Non servono dati reali: l'esempio incorporato e le immagini dei test sono sintetici. Il test usa l'app a partire dal file HTML, senza rete.
+`node smoke.cjs` usa il pacchetto Node `playwright` e un Chromium installato; per un percorso personalizzato imposta `CHROMIUM_PATH`. Il test usa l'app a partire dal file HTML, senza rete.
