@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Screenshot Censurato — Oscura prima di condividere</title>
+<style>
+:root{color-scheme:light dark;--panel:#f5f5f7;--card:#fff;--btn:#e8e8ed;--btn-h:#dddde3;--hair:#e3e3e8;--text:#1d1d1f;--muted:#6e6e73;--accent:#0071e3;--accent-fill:#0071e3;--soft:#e8f1fc;--stage:#e8e8ed;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--panel:#1c1c1e;--card:#2c2c2e;--btn:#3a3a3c;--btn-h:#48484a;--hair:#3a3a3c;--text:#f5f5f7;--muted:#98989d;--accent:#0a84ff;--soft:#13273f;--stage:#1c1c1e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--panel);color:var(--text)}
+main{width:min(1100px,calc(100% - 32px));margin:32px auto}
+header{margin-bottom:20px}
+h1{font-size:clamp(1.8rem,4vw,2.3rem);font-weight:650;letter-spacing:-.02em;line-height:1.15;margin:.2em 0}
+p{line-height:1.5;margin:.4em 0}
+.label{font-size:.78rem;font-weight:600;color:var(--muted)}
+.muted{color:var(--muted)}
+button{cursor:pointer;background:var(--btn);border:0;border-radius:999px;color:var(--text);padding:.65rem 1.2rem;font:inherit;font-weight:600;min-height:44px}
+button:hover:not(:disabled){background:var(--btn-h)}
+button.primary,button.primary:hover:not(:disabled){background:var(--accent-fill);color:#fff}
+button.primary:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,canvas:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar .spacer{flex:1}
+.sheet{background:var(--card);border:1px solid var(--hair);border-radius:20px;padding:20px}
+.drop{padding:2rem .85rem;text-align:center;border:1.5px dashed var(--hair);border-radius:16px;min-height:130px;display:grid;align-content:center;justify-items:center;margin:0 0 12px}
+.drop p{margin:.35rem 0}
+.drop.drag{border-color:var(--accent);background:var(--soft)}
+.stage{margin:16px auto;max-height:73vh;overflow:auto;text-align:center;background:var(--stage);border-radius:16px;overscroll-behavior:contain}
+.stage canvas{display:block;width:auto;max-width:100%;height:auto;margin:auto;touch-action:none;cursor:crosshair}
+.editor-note{margin:.7rem 0 .4rem}
+.status{min-height:1.5rem;color:var(--muted)}
+.numbers{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:.6rem 0}
+.numbers label{font-size:.875rem;font-weight:600;display:grid;gap:.2rem}
+.numbers input{width:6rem;padding:.65rem .9rem;min-height:44px;border:1px solid transparent;border-radius:999px;background:var(--panel);color:var(--text);font:inherit}
+summary{cursor:pointer;color:var(--accent);font-weight:600;padding:.45rem 0}
+footer{margin-top:16px;font-size:.875rem}
+kbd{background:var(--btn);padding:.1rem .4rem;border-radius:6px;font:inherit;font-size:.85em}
+[hidden]{display:none!important}
+@media(max-width:600px){main{margin-top:16px}.toolbar .spacer{display:none}.stage{max-height:65vh}.sheet{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="label">Editor immagini locale</div>
+<h1>Screenshot Censurato</h1>
+<p>Copri le informazioni private prima di condividere uno screenshot.</p>
+</header>
+<section class="sheet" aria-label="Editor screenshot">
+<p id="drop" class="drop"><strong>Trascina o incolla uno screenshot</strong><span class="muted">PNG, JPEG o WebP · massimo 25 MB</span></p>
+<div class="toolbar">
+<button id="pick" class="primary" type="button">Apri immagine</button>
+<input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<button id="demo" type="button">Prova un esempio</button>
+<span class="spacer" aria-hidden="true"></span>
+<button id="undo" type="button" disabled hidden>Annulla</button>
+<button id="download" type="button" disabled hidden>Scarica PNG</button>
+</div>
+<div id="editor" hidden>
+<p id="hint" class="editor-note muted">Trascina sull’immagine per coprire un’area con un rettangolo nero. <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Z</kbd> annulla l’ultima area.</p>
+<div class="stage"><canvas id="canvas" tabindex="0" role="img" aria-label="Anteprima dello screenshot con le aree oscurate" aria-describedby="hint dim"></canvas></div>
+<p class="muted" id="dim"></p>
+<details>
+<summary>Aggiungi un’area da tastiera</summary>
+<p class="muted">Inserisci posizione dall’angolo in alto a sinistra e dimensioni in pixel originali.</p>
+<form class="numbers" id="geometry">
+<label>Posizione X<input id="x" type="number" step="1" min="0" value="0" required></label>
+<label>Posizione Y<input id="y" type="number" step="1" min="0" value="0" required></label>
+<label>Larghezza<input id="w" type="number" step="1" min="1" value="100" required></label>
+<label>Altezza<input id="h" type="number" step="1" min="1" value="40" required></label>
+<button type="submit">Copri area</button>
+</form>
+</details>
+</div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+</section>
+<footer class="muted">Elaborazione solo su questo dispositivo. Il file originale resta intatto. Le aree si scelgono a mano: ricontrolla il PNG prima di condividerlo.</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("canvas"), ctx=canvas.getContext("2d");
+const MAX_BYTES=25*1024*1024, MAX_PIXELS=25000000;
+let base=null, regions=[], anchor=null, current=null, pointerId=null, generation=0, busy=false, loading=false;
+function announce(text){$("status").textContent=text;}
+function rectangle(a,b,width,height){
+ const left=Math.max(0,Math.floor(Math.min(a.x,b.x)));
+ const top=Math.max(0,Math.floor(Math.min(a.y,b.y)));
+ const right=Math.min(width,Math.ceil(Math.max(a.x,b.x)));
+ const bottom=Math.min(height,Math.ceil(Math.max(a.y,b.y)));
+ return right>left&&bottom>top?{x:left,y:top,w:right-left,h:bottom-top}:null;
+}
+function paint(output, source, masks){
+ output.fillStyle="#fff"; output.fillRect(0,0,source.width,source.height);
+ output.drawImage(source,0,0); output.fillStyle="#000";
+ for(const r of masks) output.fillRect(r.x,r.y,r.w,r.h);
+}
+function redraw(){
+ if(!base)return;
+ const draft=anchor&&current?rectangle(anchor,current,base.width,base.height):null;
+ paint(ctx,base,draft?[...regions,draft]:regions);
+ $("undo").disabled=!regions.length || busy;
+ $("download").disabled=!regions.length || busy || loading || pointerId!==null;
+ $("dim").textContent=base.width+" × "+base.height+" px · "+regions.length+(regions.length===1?" area oscurata":" aree oscurate");
+}
+function setBase(source,name){
+ base=source; regions=[]; anchor=null; current=null; pointerId=null;
+ canvas.width=source.width; canvas.height=source.height;
+ $("editor").hidden=false; $("undo").hidden=false; $("download").hidden=false;
+ $("pick").classList.remove("primary"); $("download").classList.add("primary");
+ $("drop").hidden=true;
+ $("x").max=source.width-1; $("y").max=source.height-1;
+ $("w").max=source.width; $("h").max=source.height;
+ $("x").value=0; $("y").value=0; $("w").value=Math.min(100,source.width); $("h").value=Math.min(40,source.height);
+ redraw(); announce("Immagine pronta. Copri le aree da nascondere.");
+}
+function detected(bytes){
+ const a=Array.from(bytes);
+ if(a.slice(0,8).join(",")==="137,80,78,71,13,10,26,10")return "image/png";
+ if(a.slice(0,3).join(",")==="255,216,255")return "image/jpeg";
+ if(a.slice(0,4).join(",")==="82,73,70,70"&&a.slice(8,12).join(",")==="87,69,66,80")return "image/webp";
+ return null;
+}
+async function load(file){
+ if(!file||loading||busy)return;
+ if(file.size>MAX_BYTES){announce("Il file supera il limite di 25 MB.");return;}
+ const token=++generation;
+ loading=true;
+ redraw(); $("download").disabled=true;
+ let url;
+ try{
+  const header=new Uint8Array(await file.slice(0,12).arrayBuffer());
+  const mime=detected(header);
+  if(!mime){if(token===generation)announce("Formato non supportato. Usa PNG, JPEG o WebP.");return;}
+  url=URL.createObjectURL(new Blob([file],{type:mime}));
+  const img=new Image(); img.src=url; await img.decode();
+  if(token!==generation)return;
+  if(img.naturalWidth>10000||img.naturalHeight>10000||img.naturalWidth*img.naturalHeight>MAX_PIXELS){announce("Immagine troppo grande: limite di 25 megapixel.");return;}
+  const baked=document.createElement("canvas");
+  baked.width=img.naturalWidth; baked.height=img.naturalHeight;
+  const local=baked.getContext("2d"); local.drawImage(img,0,0);
+  setBase(baked,file.name||"screenshot");
+ }catch{if(token===generation)announce("Non riesco ad aprire questa immagine.");}
+ finally{if(url)URL.revokeObjectURL(url);loading=false;redraw();}
+}
+function startDemo(){
+ ++generation;
+ const mock=document.createElement("canvas");mock.width=960;mock.height=530;
+ const d=mock.getContext("2d");
+ d.fillStyle="#f1efe9";d.fillRect(0,0,960,530);
+ d.fillStyle="#fffefa";d.fillRect(70,58,820,414);
+ d.fillStyle="#22201d";d.font="48px Georgia";d.fillText("Riepilogo ordine",115,145);
+ d.font="22px system-ui";d.fillStyle="#615c52";d.fillText("Esempio fittizio — nessun dato è reale",115,185);
+ d.fillStyle="#22201d";d.font="28px system-ui";
+ ["Nome: Mario Esempio","Email: mario@example.com","Riferimento: DEMO-2026-001","Stato: pronto per il ritiro"].forEach((value,i)=>d.fillText(value,115,255+51*i));
+ setBase(mock,"immagine-demo");
+}
+function coordinates(e){
+ const b=canvas.getBoundingClientRect();
+ return {x:(e.clientX-b.left)*canvas.width/b.width,y:(e.clientY-b.top)*canvas.height/b.height};
+}
+function add(r){
+ if(!r)return;
+ regions.push(r);redraw();announce("Area oscurata.");
+}
+function undo(){
+ if(!regions.length||busy)return;
+ regions.pop();redraw();announce("Ultima area rimossa.");
+}
+canvas.addEventListener("pointerdown",e=>{
+ if(!base||busy||pointerId!==null||(e.pointerType==="mouse"&&e.button!==0))return;
+ pointerId=e.pointerId;anchor=coordinates(e);current=anchor;canvas.setPointerCapture(pointerId);redraw();
+});
+canvas.addEventListener("pointermove",e=>{
+ if(e.pointerId!==pointerId)return;
+ current=coordinates(e);redraw();
+});
+canvas.addEventListener("pointerup",e=>{
+ if(e.pointerId!==pointerId)return;
+ const end=coordinates(e);
+ const moved=Math.abs(end.x-anchor.x)>=1&&Math.abs(end.y-anchor.y)>=1;
+ const r=moved?rectangle(anchor,end,base.width,base.height):null;
+ pointerId=null;anchor=null;current=null;
+ if(r)add(r);else redraw();
+});
+function cancel(e){if(e.pointerId===pointerId){pointerId=null;anchor=null;current=null;redraw();}}
+canvas.addEventListener("pointercancel",cancel);
+canvas.addEventListener("lostpointercapture",cancel);
+$("geometry").addEventListener("submit",e=>{
+ e.preventDefault(); if(!base||busy)return;
+ const [x,y,w,h]=["x","y","w","h"].map(id=>$(id).valueAsNumber);
+ if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>base.width||y+h>base.height){announce("L’area deve stare interamente dentro l’immagine.");return;}
+ add({x,y,w,h});
+});
+$("pick").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",e=>{load(e.target.files[0]);e.target.value="";});
+$("demo").addEventListener("click",startDemo);
+$("undo").addEventListener("click",undo);
+document.addEventListener("keydown",e=>{
+ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==="z"&&!e.target.matches("input,textarea,[contenteditable=true]")&&regions.length){e.preventDefault();undo();}
+});
+document.addEventListener("paste",e=>{
+ const item=[...(e.clipboardData?.items||[])].find(i=>i.kind==="file"&&i.type.startsWith("image/"));
+ const file=item?.getAsFile();if(!file)return;e.preventDefault();load(file);
+});
+document.addEventListener("dragover",e=>{if(e.dataTransfer?.types.includes("Files")){e.preventDefault();$("drop").classList.add("drag");}});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").classList.remove("drag");});
+document.addEventListener("drop",e=>{
+ if(!e.dataTransfer?.files.length)return;
+ e.preventDefault();$("drop").classList.remove("drag");load(e.dataTransfer.files[0]);
+});
+$("download").addEventListener("click",()=>{
+ if(!base||!regions.length||busy||loading||pointerId!==null)return;
+ busy=true;redraw();
+ const savedName="screenshot-censurato.png", out=document.createElement("canvas");
+ out.width=base.width;out.height=base.height;
+ paint(out.getContext("2d",{alpha:false}),base,regions);
+ out.toBlob(blob=>{
+  busy=false;redraw();
+  if(!blob){announce("Non riesco a creare il PNG.");return;}
+  const url=URL.createObjectURL(blob), link=document.createElement("a");
+  link.href=url;link.download=savedName;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  announce("PNG pronto. Aprilo e verifica le aree coperte prima di condividerlo.");
+ },"image/png");
+});
+</script>
+</body>
+</html>
